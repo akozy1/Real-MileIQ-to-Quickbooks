@@ -88,31 +88,6 @@
             color: #999;
         }
 
-        .vehicle-input {
-            margin-bottom: 20px;
-        }
-
-        .vehicle-input label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-            color: #555;
-        }
-
-        .vehicle-input input {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 6px;
-            font-size: 1rem;
-            transition: border-color 0.3s;
-        }
-
-        .vehicle-input input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
         .results {
             display: none;
             background: #f8f9ff;
@@ -232,11 +207,6 @@
             <input type="file" id="fileInput" accept=".csv">
         </div>
 
-        <div class="vehicle-input">
-            <label for="vehicleName">Vehicle Name (optional):</label>
-            <input type="text" id="vehicleName" placeholder="e.g., 2020 Honda Accord">
-        </div>
-
         <div class="error" id="error"></div>
 
         <div class="results" id="results">
@@ -263,7 +233,6 @@
             <ul>
                 <li>Export your mileage log from MileIQ as a CSV file (Detailed format)</li>
                 <li>Upload the CSV file using the button above</li>
-                <li>Optionally enter a vehicle name</li>
                 <li>Download the converted QuickBooks-compatible CSV</li>
                 <li>Import into QuickBooks Self-Employed or QuickBooks Online</li>
             </ul>
@@ -275,7 +244,6 @@
 
         const fileInput = document.getElementById('fileInput');
         const dropZone = document.getElementById('dropZone');
-        const vehicleInput = document.getElementById('vehicleName');
         const resultsDiv = document.getElementById('results');
         const errorDiv = document.getElementById('error');
         const downloadBtn = document.getElementById('downloadBtn');
@@ -316,7 +284,7 @@
             reader.onload = (e) => {
                 try {
                     const csv = e.target.result;
-                    const result = convertCSV(csv, vehicleInput.value || 'Unknown Vehicle');
+                    const result = convertCSV(csv);
                     displayResults(result);
                 } catch (error) {
                     showError(`Error processing file: ${error.message}`);
@@ -325,7 +293,7 @@
             reader.readAsText(file);
         }
 
-        function convertCSV(csvText, vehicle) {
+        function convertCSV(csvText) {
             const lines = csvText.split('\n');
             const trips = [];
             let inDetailedSection = false;
@@ -361,7 +329,7 @@
                     const startAddr = row[3] || '';
                     const stopAddr = row[4] || '';
                     const milesStr = row[6] || '0';
-                    const csvVehicle = row[11] || '';
+                    const csvVehicle = row[11] || 'Unknown Vehicle';
                     const purpose = row[12] || '';
 
                     if (!startDate) continue;
@@ -374,7 +342,7 @@
                         date: formatQBDate(date),
                         type: category.toUpperCase(),
                         purpose: purpose,
-                        vehicle: csvVehicle || vehicle,
+                        vehicle: csvVehicle,
                         start: cleanAddress(startAddr),
                         stop: cleanAddress(stopAddr),
                         miles: miles,
