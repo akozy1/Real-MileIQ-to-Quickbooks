@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MileIQ to QuickBooks Converter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            background-color: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-section.dragover {
+            background-color: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .vehicle-input {
+            margin-bottom: 20px;
+        }
+
+        .vehicle-input label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .vehicle-input input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .vehicle-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .results {
+            display: none;
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .download-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .download-btn:active {
+            transform: translateY(0);
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .info {
+            background: #e8f4fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            font-size: 0.95rem;
+        }
+
+        .info h3 {
+            color: #2196F3;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .info ul {
+            margin-left: 20px;
+        }
+
+        .info li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 MileIQ to QuickBooks Converter</h1>
+        <p class="subtitle">Convert your MileIQ mileage log to QuickBooks format instantly</p>
+
+        <div class="upload-section" id="dropZone">
+            <label for="fileInput" class="upload-label">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Click to upload or drag & drop</div>
+                <div class="upload-hint">MileIQ Detailed Log CSV file</div>
+            </label>
+            <input type="file" id="fileInput" accept=".csv">
+        </div>
+
+        <div class="vehicle-input">
+            <label for="vehicleName">Vehicle Name (optional):</label>
+            <input type="text" id="vehicleName" placeholder="e.g., 2020 Honda Accord">
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <h2>✅ Conversion Complete</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">Total Trips</div>
+                    <div class="stat-value" id="tripCount">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Total Miles</div>
+                    <div class="stat-value" id="totalMiles">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Total Deduction</div>
+                    <div class="stat-value" id="totalDeduction">$0.00</div>
+                </div>
+            </div>
+            <button class="download-btn" id="downloadBtn">⬇️ Download QuickBooks CSV</button>
+        </div>
+
+        <div class="info">
+            <h3>ℹ️ How to use:</h3>
+            <ul>
+                <li>Export your mileage log from MileIQ as a CSV file (Detailed format)</li>
+                <li>Upload the CSV file using the button above</li>
+                <li>Optionally enter a vehicle name</li>
+                <li>Download the converted QuickBooks-compatible CSV</li>
+                <li>Import into QuickBooks Self-Employed or QuickBooks Online</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const MILEAGE_RATE = 0.67;
+
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const vehicleInput = document.getElementById('vehicleName');
+        const resultsDiv = document.getElementById('results');
+        const errorDiv = document.getElementById('error');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let convertedData = null;
+
+        // File upload handler
+        fileInput.addEventListener('change', handleFile);
+
+        // Drag and drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                fileInput.files = files;
+                handleFile();
+            }
+        });
+
+        function handleFile() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            hideError();
+            resultsDiv.classList.remove('show');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const csv = e.target.result;
+                    const result = convertCSV(csv, vehicleInput.value || 'Unknown Vehicle');
+                    displayResults(result);
+                } catch (error) {
+                    showError(`Error processing file: ${error.message}`);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function convertCSV(csvText, vehicle) {
+            const lines = csvText.split('\n');
+            const trips = [];
+            let inDetailedSection = false;
+            let headers = null;
+
+            for (let line of lines) {
+                const row = parseCSVLine(line);
+                if (!row || row.every(cell => !cell.trim())) continue;
+
+                // Look for detailed log section
+                if (row[0] === 'DETAILED LOG') {
+                    inDetailedSection = true;
+                    continue;
+                }
+
+                if (!inDetailedSection) continue;
+
+                // Get headers
+                if (!headers) {
+                    if (row[0] === 'START_DATE*') {
+                        headers = row;
+                    }
+                    continue;
+                }
+
+                // Skip totals and footer
+                if (['Totals', 'Report created at MileIQ.com', ''].includes(row[0])) continue;
+                if (row[0].startsWith('"*') || row[0].startsWith('*')) continue;
+
+                try {
+                    const startDate = row[0] || '';
+                    const category = row[2] || 'Business';
+                    const startAddr = row[3] || '';
+                    const stopAddr = row[4] || '';
+                    const milesStr = row[6] || '0';
+                    const csvVehicle = row[11] || '';
+                    const purpose = row[12] || '';
+
+                    if (!startDate) continue;
+
+                    const date = parseDetailedDate(startDate);
+                    const miles = extractMiles(milesStr);
+                    const deduction = calculateDeduction(miles);
+
+                    trips.push({
+                        date: formatQBDate(date),
+                        type: category.toUpperCase(),
+                        purpose: purpose,
+                        vehicle: csvVehicle || vehicle,
+                        start: cleanAddress(startAddr),
+                        stop: cleanAddress(stopAddr),
+                        miles: miles,
+                        deduction: deduction
+                    });
+                } catch (error) {
+                    console.warn('Skipping invalid row:', row[0], error);
+                }
+            }
+
+            // Sort by date
+            trips.sort((a, b) => a.date.localeCompare(b.date));
+
+            return trips;
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseDetailedDate(dateStr) {
+            // DD/MM/YYYY HH:MM or DD/MM/YYYY
+            const parts = dateStr.split(' ')[0].split('/');
+            if (parts.length === 3) {
+                return new Date(parts[2], parts[1] - 1, parts[0]);
+            }
+            throw new Error('Invalid date format');
+        }
+
+        function formatQBDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function cleanAddress(address) {
+            return address.trim().replace(/\s+/g, ' ');
+        }
+
+        function extractMiles(milesStr) {
+            if (!milesStr || milesStr.startsWith('=')) return 0;
+            const miles = parseFloat(milesStr);
+            return isNaN(miles) ? 0 : miles;
+        }
+
+        function calculateDeduction(miles) {
+            return Math.round(miles * MILEAGE_RATE * 100) / 100;
+        }
+
+        function displayResults(trips) {
+            const totalMiles = trips.reduce((sum, t) => sum + t.miles, 0);
+            const totalDeduction = trips.reduce((sum, t) => sum + t.deduction, 0);
+
+            document.getElementById('tripCount').textContent = trips.length;
+            document.getElementById('totalMiles').textContent = totalMiles.toFixed(1);
+            document.getElementById('totalDeduction').textContent = `$${totalDeduction.toFixed(2)}`;
+
+            convertedData = trips;
+            resultsDiv.classList.add('show');
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (!convertedData) return;
+
+            let csv = 'Date,Type,Trip Purpose,Vehicle,Start Address,End Address,Distance,Deduction,Logging Method\n';
+
+            for (let trip of convertedData) {
+                csv += [
+                    trip.date,
+                    trip.type,
+                    `"${trip.purpose.replace(/"/g, '""')}"`,
+                    `"${trip.vehicle.replace(/"/g, '""')}"`,
+                    `"${trip.start.replace(/"/g, '""')}"`,
+                    `"${trip.stop.replace(/"/g, '""')}"`,
+                    trip.miles.toFixed(1),
+                    trip.deduction.toFixed(2),
+                    'Manual'
+                ].join(',') + '\n';
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'quickbooks_mileage.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            errorDiv.classList.remove('show');
+        }
+    </script>
+</body>
+</html>

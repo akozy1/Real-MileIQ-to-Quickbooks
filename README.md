@@ -1,25 +1,29 @@
 # MileIQ to QuickBooks Converter
 
-A Python script to convert MileIQ mileage logs to a format that QuickBooks will actually accept.
+Convert your MileIQ mileage logs to QuickBooks format instantly in your browser.
 
-## Why This Script Exists
+🌐 **[Use the Online Converter](https://yourusername.github.io/real-mileiq-to-qb/)**
 
-Even though MileIQ offers a "QuickBooks" export format, it contains errors that prevent QuickBooks from importing the data correctly. This script takes the MileIQ export and converts it to the proper QuickBooks format.
+## Features
 
-## Requirements
+- ✅ 100% client-side - your data never leaves your browser
+- 📊 Instant conversion from MileIQ Detailed Log CSV to QuickBooks format
+- 💰 Automatic deduction calculation (at $0.67/mile)
+- 🚗 Optional vehicle name specification
+- 📥 Direct download of converted CSV
 
-- Python 3.6 or higher
-- No additional dependencies (uses only Python standard library)
+## How to Use
 
-## Usage
+1. Visit the [online converter](https://yourusername.github.io/real-mileiq-to-qb/)
+2. Export your mileage log from MileIQ as a CSV file (Detailed format)
+3. Upload the CSV file
+4. Optionally enter a vehicle name
+5. Download the QuickBooks-compatible CSV
+6. Import into QuickBooks Self-Employed or QuickBooks Online
 
-### 1. Export from MileIQ
+## Python Version
 
-1. Go to MileIQ and export your mileage log
-2. Select the **QuickBooks format** when exporting (yes, even though it has issues)
-3. Download the CSV file
-
-### 2. Run the Conversion Script
+You can also use the Python command-line version:
 
 ```bash
-python mile_iq_to_qb.py <input_file.csv> [output_file.csv] [vehicle_name]
+python mile_iq_to_qb.py input_detailed.csv [output_qb.csv] [vehicle_name]
