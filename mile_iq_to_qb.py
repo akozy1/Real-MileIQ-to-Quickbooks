@@ -105,6 +105,7 @@ def convert_detailed_to_qb(input_file, output_file, vehicle="Unknown Vehicle"):
                 start_addr = row[3] if len(row) > 3 else ""
                 stop_addr = row[4] if len(row) > 4 else ""
                 miles_str = row[6] if len(row) > 6 else "0"
+                csv_vehicle = row[11] if len(row) > 11 else ""
                 purpose = row[12] if len(row) > 12 else ""
 
                 if not start_date_str:
@@ -126,7 +127,7 @@ def convert_detailed_to_qb(input_file, output_file, vehicle="Unknown Vehicle"):
                         "date": format_qb_date(date),
                         "type": category.upper(),
                         "purpose": purpose,
-                        "vehicle": vehicle,
+                        "vehicle": csv_vehicle or vehicle,
                         "start": clean_address(start_addr),
                         "stop": clean_address(stop_addr),
                         "miles": miles,
