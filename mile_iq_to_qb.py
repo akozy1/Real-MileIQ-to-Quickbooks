@@ -8,13 +8,53 @@ import sys
 from datetime import datetime
 
 
-def parse_detailed_date(date_str):
-    """Parse detailed log date format (DD/MM/YYYY HH:MM) to datetime."""
+DATE_FORMATS = [
+    ("%m/%d/%Y %H:%M", "%m/%d/%Y"),
+    ("%d/%m/%Y %H:%M", "%d/%m/%Y"),
+]
+
+
+def parse_detailed_date(date_str, datetime_format, date_format):
+    """Parse detailed log date string to datetime."""
     try:
-        return datetime.strptime(date_str, "%d/%m/%Y %H:%M")
+        return datetime.strptime(date_str, datetime_format)
     except ValueError:
         # Try without time
-        return datetime.strptime(date_str.split()[0], "%d/%m/%Y")
+        return datetime.strptime(date_str.split()[0], date_format)
+
+
+def detect_date_format(date_values):
+    """Detect whether dates are MM/DD or DD/MM for the entire file."""
+    scores = {fmt: 0 for fmt, _ in DATE_FORMATS}
+
+    for value in date_values:
+        date_str = (value or "").strip()
+        if not date_str:
+            continue
+
+        for datetime_fmt, date_fmt in DATE_FORMATS:
+            try:
+                datetime.strptime(date_str, datetime_fmt)
+                scores[datetime_fmt] += 1
+                continue
+            except ValueError:
+                try:
+                    datetime.strptime(date_str.split()[0], date_fmt)
+                    scores[datetime_fmt] += 1
+                except ValueError:
+                    pass
+
+    best_datetime_fmt = max(scores, key=scores.get)
+    best_score = scores[best_datetime_fmt]
+
+    if best_score == 0:
+        raise ValueError("Could not detect date format from START_DATE* values")
+
+    for datetime_fmt, date_fmt in DATE_FORMATS:
+        if datetime_fmt == best_datetime_fmt:
+            return datetime_fmt, date_fmt
+
+    raise ValueError("Failed to map detected date format")
 
 
 def format_qb_date(dt):
@@ -64,6 +104,7 @@ def convert_detailed_to_qb(input_file, output_file, vehicle="Unknown Vehicle"):
     """
 
     trips = []
+    detailed_rows = []
 
     # Read detailed format
     with open(input_file, "r", encoding="utf-8") as f:
@@ -95,52 +136,59 @@ def convert_detailed_to_qb(input_file, output_file, vehicle="Unknown Vehicle"):
             if row[0] in ("Totals", "Report created at MileIQ.com", ""):
                 continue
 
-            if row[0].startswith('"*'):
+            if row[0].startswith('"*') or row[0].startswith("*"):
                 continue
 
-            try:
-                # Parse the row
-                start_date_str = row[0] if len(row) > 0 else ""
-                category = row[2] if len(row) > 2 else "Business"
-                start_addr = row[3] if len(row) > 3 else ""
-                stop_addr = row[4] if len(row) > 4 else ""
-                miles_str = row[6] if len(row) > 6 else "0"
-                csv_vehicle = row[11] if len(row) > 11 else ""
-                purpose = row[12] if len(row) > 12 else ""
+            detailed_rows.append(row)
 
-                if not start_date_str:
-                    continue
+    datetime_format, date_format = detect_date_format(
+        [row[0] for row in detailed_rows if row]
+    )
 
-                date = parse_detailed_date(start_date_str)
-                miles = extract_miles(miles_str)
+    for row in detailed_rows:
+        try:
+            # Parse the row
+            start_date_str = row[0] if len(row) > 0 else ""
+            category = row[2] if len(row) > 2 else "Business"
+            start_addr = row[3] if len(row) > 3 else ""
+            stop_addr = row[4] if len(row) > 4 else ""
+            miles_str = row[6] if len(row) > 6 else "0"
+            csv_vehicle = row[11] if len(row) > 11 else ""
+            purpose = row[12] if len(row) > 12 else ""
 
-                if miles == 0:
-                    print(
-                        f"Warning: Zero miles for trip on {start_date_str}",
-                        file=sys.stderr,
-                    )
+            if not start_date_str:
+                continue
 
-                deduction = calculate_deduction(miles)
+            date = parse_detailed_date(start_date_str, datetime_format, date_format)
+            miles = extract_miles(miles_str)
 
-                trips.append(
-                    {
-                        "date": format_qb_date(date),
-                        "type": category.upper(),
-                        "purpose": purpose,
-                        "vehicle": csv_vehicle or vehicle,
-                        "start": clean_address(start_addr),
-                        "stop": clean_address(stop_addr),
-                        "miles": miles,
-                        "deduction": deduction,
-                    }
-                )
-
-            except (ValueError, IndexError) as e:
+            if miles == 0:
                 print(
-                    f"Warning: Skipping invalid row: {row[0] if row else 'empty'} - {e}",
+                    f"Warning: Zero miles for trip on {start_date_str}",
                     file=sys.stderr,
                 )
-                continue
+
+            deduction = calculate_deduction(miles)
+
+            trips.append(
+                {
+                    "date": format_qb_date(date),
+                    "type": category.upper(),
+                    "purpose": purpose,
+                    "vehicle": csv_vehicle or vehicle,
+                    "start": clean_address(start_addr),
+                    "stop": clean_address(stop_addr),
+                    "miles": miles,
+                    "deduction": deduction,
+                }
+            )
+
+        except (ValueError, IndexError) as e:
+            print(
+                f"Warning: Skipping invalid row: {row[0] if row else 'empty'} - {e}",
+                file=sys.stderr,
+            )
+            continue
 
     # Sort by date
     trips.sort(key=lambda x: x["date"])

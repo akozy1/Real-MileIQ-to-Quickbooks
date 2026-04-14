@@ -296,6 +296,7 @@
         function convertCSV(csvText) {
             const lines = csvText.split('\n');
             const trips = [];
+            const detailedRows = [];
             let inDetailedSection = false;
             let headers = null;
 
@@ -323,6 +324,12 @@
                 if (['Totals', 'Report created at MileIQ.com', ''].includes(row[0])) continue;
                 if (row[0].startsWith('"*') || row[0].startsWith('*')) continue;
 
+                detailedRows.push(row);
+            }
+
+            const dateFormat = detectDateFormat(detailedRows.map(row => row[0] || ''));
+
+            for (let row of detailedRows) {
                 try {
                     const startDate = row[0] || '';
                     const category = row[2] || 'Business';
@@ -334,7 +341,7 @@
 
                     if (!startDate) continue;
 
-                    const date = parseDetailedDate(startDate);
+                    const date = parseDetailedDate(startDate, dateFormat);
                     const miles = extractMiles(milesStr);
                     const deduction = calculateDeduction(miles);
 
@@ -379,12 +386,70 @@
             return result;
         }
 
-        function parseDetailedDate(dateStr) {
-            // DD/MM/YYYY HH:MM or DD/MM/YYYY
-            const parts = dateStr.split(' ')[0].split('/');
-            if (parts.length === 3) {
-                return new Date(parts[2], parts[1] - 1, parts[0]);
+        function detectDateFormat(dateValues) {
+            const formats = ['MM/DD/YYYY', 'DD/MM/YYYY'];
+            const scores = {
+                'MM/DD/YYYY': 0,
+                'DD/MM/YYYY': 0
+            };
+
+            for (let dateStr of dateValues) {
+                const value = (dateStr || '').trim();
+                if (!value) continue;
+
+                for (let format of formats) {
+                    if (canParseDate(value, format)) {
+                        scores[format] += 1;
+                    }
+                }
             }
+
+            if (scores['MM/DD/YYYY'] === 0 && scores['DD/MM/YYYY'] === 0) {
+                throw new Error('Could not detect date format from START_DATE* values');
+            }
+
+            return scores['MM/DD/YYYY'] >= scores['DD/MM/YYYY'] ? 'MM/DD/YYYY' : 'DD/MM/YYYY';
+        }
+
+        function canParseDate(dateStr, format) {
+            const datePart = dateStr.split(' ')[0];
+            const parts = datePart.split('/');
+            if (parts.length === 3) {
+                const first = Number(parts[0]);
+                const second = Number(parts[1]);
+                const year = Number(parts[2]);
+
+                if (!Number.isInteger(first) || !Number.isInteger(second) || !Number.isInteger(year)) {
+                    return false;
+                }
+
+                const month = format === 'MM/DD/YYYY' ? first : second;
+                const day = format === 'MM/DD/YYYY' ? second : first;
+
+                if (month < 1 || month > 12 || day < 1 || day > 31) {
+                    return false;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        function parseDetailedDate(dateStr, format) {
+            const datePart = dateStr.split(' ')[0];
+            const parts = datePart.split('/');
+            if (parts.length === 3) {
+                const first = Number(parts[0]);
+                const second = Number(parts[1]);
+                const year = Number(parts[2]);
+
+                const month = format === 'MM/DD/YYYY' ? first : second;
+                const day = format === 'MM/DD/YYYY' ? second : first;
+
+                return new Date(year, month - 1, day);
+            }
+
             throw new Error('Invalid date format');
         }
 
